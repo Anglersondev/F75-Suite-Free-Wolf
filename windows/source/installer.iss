@@ -1,18 +1,18 @@
 ﻿#define MyAppName "F75 Studio"
-#define MyAppVersion "1.0"
+#define MyAppVersion "1.0 Final"
 #define MyAppExeName "F75 Studio.exe"
 
 [Setup]
 AppId={{8F4BDF24-5E09-441D-B76F-B86833B16A74}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-VersionInfoVersion=1.0.1.0
+VersionInfoVersion=1.0.2.0
 AppPublisher=F75 Studio
 DefaultDirName={localappdata}\Programs\F75 Studio
 DefaultGroupName=F75 Studio
 PrivilegesRequired=lowest
 OutputDir=..\..
-OutputBaseFilename=F75-Studio-Setup-{#MyAppVersion}
+OutputBaseFilename=F75-Studio-Setup-1.0-Final
 SetupIconFile=f75.ico
 UninstallDisplayIcon={app}\F75 Studio.exe
 Compression=lzma2

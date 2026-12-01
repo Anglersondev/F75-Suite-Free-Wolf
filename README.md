@@ -1,4 +1,4 @@
-# F75 Studio — FREE WOLF F75 Keyboard Software for Windows and macOS
+# F75 Studio 1.0 Final — FREE WOLF F75 Keyboard Software for Windows and macOS
 
 **A free, open-source companion app for the FREE WOLF F75 keyboard on Windows and macOS.**
 
@@ -8,9 +8,18 @@ Paint every key, pick lighting effects, tune response time and sleep, record mac
 
 ---
 
-[Download 1.0](https://github.com/Anglersondev/F75-Suite-Free-Wolf/releases/latest) · [Features](#features) · [Compatibility and-test-status](#compatibility-and-test-status) · [FAQ](#frequently-asked-questions)
+[Download 1.0 Final](https://github.com/Anglersondev/F75-Suite-Free-Wolf/releases/latest) · [Features](#features) · [Compatibility and-test-status](#compatibility-and-test-status) · [FAQ](#frequently-asked-questions)
 
 [![Core tests](https://github.com/Anglersondev/F75-Suite-Free-Wolf/actions/workflows/core-tests.yml/badge.svg?branch=main)](https://github.com/Anglersondev/F75-Suite-Free-Wolf/actions/workflows/core-tests.yml) [![Mac build](https://github.com/Anglersondev/F75-Suite-Free-Wolf/actions/workflows/build-mac.yml/badge.svg?branch=main)](https://github.com/Anglersondev/F75-Suite-Free-Wolf/actions/workflows/build-mac.yml)
+
+
+## 1.0 Final: blue UI and battery controls
+
+Windows has a new overview, a blue and charcoal theme, a responsive per-key color editor and a dedicated **Power and response** page. **Battery saver** turns key RGB off and requests sleep after **2 minutes**; your saved colors and brightness stay available to restore. Low latency now preserves the sleep setting. New profiles use 2-minute sleep; existing profiles are not silently changed.
+
+**A 1-minute firmware timeout is not available in the documented protocol.** Its choices are 2, 15 and 30 minutes, or disabled. Send settings with a USB data cable, close Studio, then test idle sleep on 2.4 GHz. To verify keyboard memory, power the keyboard off and on with the app closed and check the settings again. USB transfer success alone does not prove retention, and no separate permanent-save command is confirmed.
+
+The Mac app receives the battery controls and blue theme while keeping its native layout. See [the changelog](CHANGELOG.md) for scope and validation limits.
 
 ## Compatibility and test status
 
@@ -68,8 +77,8 @@ Get the latest build from **[Releases](../../releases/latest)**.
 
 | File | System | Notes |
 | --- | --- | --- |
-| `F75-Studio-Setup-1.0.exe` | Windows 10/11, 64-bit | Per-user installer (no admin), English and Brazilian Portuguese |
-| `F75-Studio-Portatil-1.0.zip` | Windows 10/11, 64-bit | Portable: unzip anywhere and run `F75 Studio.exe`; the profile is kept in a `Dados` folder next to it |
+| `F75-Studio-Setup-1.0-Final.exe` | Windows 10/11, 64-bit | Per-user installer (no admin), English and Brazilian Portuguese |
+| `F75-Studio-Portatil-1.0-Final.zip` | Windows 10/11, 64-bit | Portable: unzip anywhere and run `F75 Studio.exe`; the profile is kept in a `Dados` folder next to it |
 | `F75-Studio-1.0.dmg` | macOS 11+, Apple Silicon and Intel | Built by the [Mac workflow](.github/workflows/build-mac.yml); see below |
 
 Connect the keyboard **with a USB data cable** and close the original vendor software before sending settings.

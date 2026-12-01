@@ -9,6 +9,14 @@ public static class SelfTest {
  public static void Run(){
   Assert(Protocol.ResponseTime(1).SequenceEqual(Protocol.Packet(13,1)),"response tier 1 packet");
   Assert(Protocol.Sleep(4)[6]==4,"sleep protocol range");
+  var saving=new Profile();saving.Sleep=4;saving.Response=3;saving.LightMode=1;saving.Colors[15]=0x123456;
+  var savingChanges=saving.BatterySaver();
+  Assert(saving.Sleep==1 && saving.LightMode==2 && saving.Response==3 && saving.Colors[15]==0x123456 && saving.Brightness==80,"battery saver preserves colors, brightness and response");
+  var savingPackets=saving.PacketsFor(savingChanges);
+  Assert(savingPackets.Count==9 && savingPackets.Last().SequenceEqual(Protocol.Sleep(1)) && !savingPackets.Any(x=>x[5]==0x0d),"battery saver sends RGB off and shortest documented sleep only");
+  Assert(savingPackets.Skip(2).Take(6).All(x=>x.Skip(6).All(b=>b==0)),"battery saver sends zero key RGB");
+  Assert(saving.LowLatency()==KeyboardChanges.Response && saving.Response==1 && saving.Sleep==1,"low latency keeps sleep enabled");
+  Assert(new Profile().Sleep==1,"new profiles default to 2 minute sleep");
   var colors=new int[108];colors[15]=0x123456;colors[101]=0xABCDEF;var p=Protocol.Custom(colors,100);
   Assert(p.Count==8 && p.All(x=>x.Length==65),"custom transaction and report length");
   Assert(p[2][6+45]==0x12 && p[2][6+46]==0x34 && p[2][6+47]==0x56,"RGB channels and Esc index");

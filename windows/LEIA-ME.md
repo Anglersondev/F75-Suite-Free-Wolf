@@ -1,3 +1,15 @@
+# F75 Studio 1.0 Final
+
+Interface azul, visão geral e controles de energia. Para economizar bateria: abra **Energia e resposta → Ativar economia de bateria**. Isso envia RGB das teclas desligado e suspensão em **2 minutos**, preservando as cores do perfil. O protocolo conhecido não oferece 1 minuto.
+
+Para enviar só a suspensão, escolha **2 minutos → Aplicar suspensão**. Use um cabo USB de dados para enviar; depois use o receptor 2,4 GHz com o Studio fechado. Em **Dispositivo e app → Enviar perfil ao teclado**, você pode enviar iluminação, resposta e suspensão juntas.
+
+O envio é para o próprio teclado, mas não comprova gravação permanente. Desligue e religue o teclado com o app fechado e confira se ele mantém os ajustes e suspende após 2 minutos. Não foi identificado um comando separado para forçar a gravação permanente ou desligar a barra lateral.
+
+Linha de comando: `F75 Diagnostics.exe --sleep-minutes 2` envia somente a suspensão. Aceita 2, 15 ou 30; feche o Studio antes.
+
+---
+
 ﻿# F75 Studio para Windows — FREE WOLF F75
 
 ## Instalação e uso
@@ -10,7 +22,7 @@
 2. Clique numa tecla do desenho para pintá-la. Use **Ctrl + clique** para marcar várias teclas e **Pintar seleção**. Há botões para pintar todas, apagar todas, desfazer e aplicar estilos iniciais.
 3. Ajuste o brilho e clique em **Aplicar cores** na barra inferior. A prévia mostra o desenho antes do envio.
 4. **Efeitos RGB** oferece 20 efeitos identificados e dois modos experimentais de ritmo de música/tela declarados no layout do programa original. Os modos experimentais podem depender do módulo original. Enviar um efeito substitui o desenho personalizado até que ele seja reaplicado.
-5. **Desempenho** oferece os três níveis de resposta documentados pelo fabricante. O preset de baixa latência seleciona o nível 1 e desativa a suspensão. Se estiver sem cabo, o pedido fica pendente. Conecte o cabo e clique em **Enviar pendências**.
+5. **Desempenho** oferece os três níveis de resposta documentados pelo fabricante. O preset de baixa latência seleciona o nível 1 e mantém a suspensão escolhida. Se estiver sem cabo, o pedido fica pendente. Conecte o cabo e clique em **Enviar pendências**.
 6. **Perfis** exporta e importa arquivos JSON. O perfil local é salvo em `%LOCALAPPDATA%\F75Studio\session.json`.
 7. Em **Dispositivo → Ao fechar a janela**, escolha **Enviar ajustes pendentes e encerrar** (padrão) ou **Recolher para a bandeja**. No primeiro modo, o app só envia os grupos alterados. Se o envio falhar, você pode voltar à janela ou encerrar com as pendências salvas no perfil local. Na bandeja, a interface é descarregada e as consultas ficam pausadas. O menu do ícone permite abrir o app, desligar/restaurar o RGB e encerrar.
 

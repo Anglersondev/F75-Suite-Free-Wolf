@@ -248,7 +248,7 @@ void f75_profile_default(f75_profile *p) {
     p->version = 1; strcpy(p->name, "Meu F75"); strcpy(p->language, "pt-BR");
     p->colors_count = F75_SLOTS;
     for (i = 0; i < F75_KEY_COUNT; i++) p->colors[f75_keys[i].index] = 0x89F0CE;
-    p->brightness = 80; p->response = 1; p->sleep = 2;
+    p->brightness = 80; p->response = 1; p->sleep = 1;
     p->effect_mode = 7; p->effect_brightness = 5; p->effect_speed = 4;
 }
 

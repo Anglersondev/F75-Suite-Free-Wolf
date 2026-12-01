@@ -28,7 +28,11 @@ public class Profile {
   if((changes & KeyboardChanges.Sleep)!=0)packets.Add(Protocol.Sleep(Sleep));
   return packets;
  }
- public Profile(){Version=1;Name="Meu F75";Language="pt-BR";Colors=new int[108];Brightness=80;Response=1;Sleep=2;EffectMode=7;EffectBrightness=5;EffectSpeed=4;}
+ // Firmware sleep tiers: 1=2 min, 2=15 min, 3=30 min, 4=disabled.
+ // Keep RGB colors and brightness so leaving battery saver can restore them.
+ public KeyboardChanges BatterySaver(){Sleep=1;LightMode=2;return KeyboardChanges.Lighting|KeyboardChanges.Sleep;}
+ public KeyboardChanges LowLatency(){Response=1;return KeyboardChanges.Response;}
+ public Profile(){Version=1;Name="Meu F75";Language="pt-BR";Colors=new int[108];Brightness=80;Response=1;Sleep=1;EffectMode=7;EffectBrightness=5;EffectSpeed=4;}
  public void Validate(){if(!((EffectMode>=1 && EffectMode<=20) || EffectMode==22 || EffectMode==23) || EffectBrightness<1 || EffectBrightness>5 || EffectSpeed<1 || EffectSpeed>5 || EffectDirection<0 || EffectDirection>3 || EffectPalette<0 || EffectPalette>8)throw new InvalidDataException("Efeito inválido / Invalid effect");if(Version!=1 || Colors==null || Colors.Length!=108 || Colors.Any(c=>c<0 || c>0xffffff) || Brightness<0 || Brightness>100 || Response<1 || Response>3 || Sleep<1 || Sleep>4 || (Language!="pt-BR" && Language!="en") || String.IsNullOrWhiteSpace(Name) || Name.Length>80 || LightMode<0 || LightMode>2)throw new InvalidDataException("Perfil inválido / Invalid profile");}
 }
 }
