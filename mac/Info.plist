@@ -8,7 +8,7 @@
 	<key>CFBundleIdentifier</key><string>com.f75studio.mac</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
-	<key>CFBundleVersion</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1.0.2</string>
 	<key>CFBundleIconFile</key><string>F75</string>
 	<key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -19,6 +19,6 @@
 	<!-- Closing writes to the keyboard first, so macOS must not kill the app silently. -->
 	<key>NSSupportsSuddenTermination</key><false/>
 	<key>NSSupportsAutomaticTermination</key><false/>
-	<key>NSHumanReadableCopyright</key><string>F75 Studio 1.0 — app independente para o FREE WOLF F75</string>
+	<key>NSHumanReadableCopyright</key><string>F75 Studio 1.0 Final — app independente para o FREE WOLF F75</string>
 </dict>
 </plist>

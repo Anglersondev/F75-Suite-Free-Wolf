@@ -8,7 +8,7 @@
 #import "F75HID.h"
 #import "F75Views.h"
 
-static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent = 0xA8F0C9, Ink = 0xEEF3FB;
+static const unsigned Bg = 0x101113, Panel = 0x1A1C20, Muted = 0xA3A7AF, Accent = 0x79B7FF, Ink = 0xEEF3FB;
 
 // Keeps a block alive as an AppKit target (targets are not retained by controls).
 @interface F75Target : NSObject
@@ -341,7 +341,7 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
 }
 
 - (NSStackView *)card:(NSString *)title desc:(NSString *)desc {
-    F75Panel *panel = [F75Panel panelWithFill:Panel border:0x293547 radius:16];
+    F75Panel *panel = [F75Panel panelWithFill:Panel border:0x303238 radius:16];
     NSStackView *stack = [self vstack:10];
     [self pin:stack in:panel insets:NSEdgeInsetsMake(24, 24, 24, 24)];
     [self full:stack view:[self text:title size:19 color:Ink]];
@@ -388,7 +388,7 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
         applyLabel = nil; applyButton = nil;
         NSView *root = [NSView new];
 
-        F75Panel *sidebar = [F75Panel panelWithFill:0x101723 border:0x101723 radius:0];
+        F75Panel *sidebar = [F75Panel panelWithFill:0x151619 border:0x151619 radius:0];
         [root addSubview:sidebar];
         [NSLayoutConstraint activateConstraints:@[[sidebar.leadingAnchor constraintEqualToAnchor:root.leadingAnchor], [sidebar.topAnchor constraintEqualToAnchor:root.topAnchor],
                                                   [sidebar.bottomAnchor constraintEqualToAnchor:root.bottomAnchor], [sidebar.widthAnchor constraintEqualToConstant:215]]];
@@ -401,7 +401,7 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
         [nav addArrangedSubview:[self spacer:26]];
         [nav addArrangedSubview:[self text:T(@"PERSONALIZAR", @"PERSONALIZE") size:11 color:Muted]];
         NSArray *ids = @[@"light", @"effects", @"performance", @"macros", @"profiles", @"device"];
-        NSArray *labels = @[T(@"Cores por tecla", @"Per-key colors"), T(@"Efeitos RGB", @"RGB effects"), T(@"Desempenho", @"Performance"), @"Macros", T(@"Perfis", @"Profiles"), T(@"Dispositivo", @"Device")];
+        NSArray *labels = @[T(@"Cores por tecla", @"Per-key colors"), T(@"Efeitos RGB", @"RGB effects"), T(@"Energia e resposta", @"Power and response"), @"Macros", T(@"Perfis", @"Profiles"), T(@"Dispositivo", @"Device")];
         __weak F75Studio *weakSelf = self;
         for (NSUInteger i = 0; i < ids.count; i++) {
             NSString *pageId = ids[i];
@@ -460,7 +460,7 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
         else [self device];
 
         if ([page isEqualToString:@"light"]) {
-            F75Panel *command = [F75Panel panelWithFill:0x172621 border:0x355446 radius:0];
+            F75Panel *command = [F75Panel panelWithFill:0x18283B border:0x385776 radius:0];
             NSStackView *bar = [NSStackView new];
             bar.translatesAutoresizingMaskIntoConstraints = NO;
             applyLabel = [self text:@"" size:13 color:0xDBF6E7];
@@ -597,6 +597,13 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
 
 - (void)performance {
     __weak F75Studio *weakSelf = self;
+    NSStackView *saving = [self card:T(@"Economia de bateria", @"Battery saver") desc:T(@"Suspensão em 2 minutos e RGB das teclas desligado. Suas cores ficam salvas no perfil.", @"Sleep after 2 minutes and key RGB off. Your colors stay saved in the profile.")];
+    [saving addArrangedSubview:[self button:T(@"Ativar economia de bateria", @"Enable battery saver") primary:YES action:^{
+        F75Studio *s = weakSelf; uint8_t packets[9][F75_PACKET];
+        if (f75_custom(packets, s->profile.colors, 0) || f75_sleep(packets[8], 1)) return;
+        [s execute:[s sendWork:[NSData dataWithBytes:packets length:sizeof packets]] success:^{ s->profile.sleep = 1; s->profile.light_mode = 2; [s saveLocal]; [s build]; } sent:YES completion:nil];
+    }]];
+    [self full:saving view:[self text:T(@"Envie pelo cabo USB. Depois confira a suspensão no 2,4 GHz com o app fechado. A retenção após desligar depende do firmware.", @"Send over USB. Then check sleep on 2.4 GHz with the app closed. Retention after power-off depends on firmware.") size:13 color:Muted]];
     NSStackView *c = [self card:T(@"Resposta das teclas", @"Key response") desc:T(@"Três níveis presentes no driver original. O nível 1 é a opção de menor atraso; não altera a taxa USB nem promete latência zero.", @"Three levels found in the original driver. Level 1 is the lowest delay option; it does not change USB polling or promise zero latency.")];
     latency = [self popup:[language isEqualToString:@"en"] ? @[@"1 · Lowest delay", @"2 · Balanced", @"3 · More filtering"] : @[@"1 · Menor atraso", @"2 · Equilibrado", @"3 · Mais filtragem"] index:profile.response - 1 width:250];
     [c addArrangedSubview:latency];
@@ -605,17 +612,17 @@ static const unsigned Bg = 0x0D1118, Panel = 0x171E29, Muted = 0x9DAABD, Accent 
         F75Studio *s = weakSelf; int level = (int)s->latency.indexOfSelectedItem + 1; uint8_t p[F75_PACKET]; f75_response_time(p, level);
         [s execute:[s sendWork:[NSData dataWithBytes:p length:F75_PACKET]] success:^{ s->profile.response = level; [s saveLocal]; } sent:YES completion:nil];
     }]];
-    NSStackView *sl = [self card:T(@"Suspensão", @"Sleep") desc:T(@"Escolha o tempo de inatividade oferecido pelo firmware.", @"Choose the inactivity timeout offered by the firmware.")];
+    NSStackView *sl = [self card:T(@"Suspensão", @"Sleep") desc:T(@"O menor tempo documentado é 2 minutos. O protocolo conhecido não oferece 1 minuto.", @"The shortest documented timeout is 2 minutes. The known protocol does not offer 1 minute.")];
     sleepPopup = [self popup:@[T(@"2 minutos", @"2 minutes"), T(@"15 minutos", @"15 minutes"), T(@"30 minutos", @"30 minutes"), T(@"Não suspender", @"Never sleep")] index:profile.sleep - 1 width:250];
     [sl addArrangedSubview:sleepPopup];
     [sl addArrangedSubview:[self button:T(@"Aplicar suspensão", @"Apply sleep setting") primary:NO action:^{
         F75Studio *s = weakSelf; int level = (int)s->sleepPopup.indexOfSelectedItem + 1; uint8_t p[F75_PACKET]; f75_sleep(p, level);
         [s execute:[s sendWork:[NSData dataWithBytes:p length:F75_PACKET]] success:^{ s->profile.sleep = level; [s saveLocal]; } sent:YES completion:nil];
     }]];
-    NSStackView *quick = [self card:T(@"Preset competitivo", @"Competitive preset") desc:T(@"Envia nível 1 e desativa suspensão. A iluminação fica como está.", @"Sends level 1 and disables sleep. Lighting stays as it is.")];
+    NSStackView *quick = [self card:T(@"Preset competitivo", @"Competitive preset") desc:T(@"Envia nível 1 e mantém a suspensão e a iluminação escolhidas.", @"Sends level 1 and keeps your sleep and lighting choices.")];
     [quick addArrangedSubview:[self button:T(@"Ativar baixa latência", @"Enable low latency") primary:YES action:^{
-        F75Studio *s = weakSelf; uint8_t p[2][F75_PACKET]; f75_response_time(p[0], 1); f75_sleep(p[1], 4);
-        [s execute:[s sendWork:[NSData dataWithBytes:p length:sizeof p]] success:^{ s->profile.response = 1; s->profile.sleep = 4; [s saveLocal]; [s build]; } sent:YES completion:nil];
+        F75Studio *s = weakSelf; uint8_t p[F75_PACKET]; f75_response_time(p, 1);
+        [s execute:[s sendWork:[NSData dataWithBytes:p length:sizeof p]] success:^{ s->profile.response = 1; [s saveLocal]; [s build]; } sent:YES completion:nil];
     }]];
     NSStackView *test = [self card:T(@"Área de digitação", @"Typing area") desc:T(@"Use para observar repetições após mudar o nível. Não é uma medição de latência física.", @"Use this to observe repeated characters after changing the level. This is not a physical latency measurement.")];
     [self full:test view:[self textArea:100 monospace:NO text:@""]];

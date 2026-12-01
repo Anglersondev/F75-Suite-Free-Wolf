@@ -27,6 +27,7 @@ int f75_self_test(void (*log)(const char *)) {
 
     { uint8_t one = 1; f75_response_time(a, 1); f75_packet(b, 13, &one, 1); check(memcmp(a, b, F75_PACKET) == 0, "response tier 1 packet"); }
     check(f75_sleep(a, 4) == 0 && a[6] == 4 && f75_sleep(a, 5) < 0, "sleep protocol range");
+    f75_profile_default(&p); check(p.sleep == 1, "new profiles default to 2 minute sleep");
     memset(colors, 0, sizeof colors); colors[15] = 0x123456; colors[101] = 0xABCDEF;
     check(f75_custom(c, colors, 100) == 0 && f75_valid_packet(c[0]) && c[0][5] == 7 && c[1][5] == 0x0b && c[7][5] == 0xfb, "custom transaction and report length");
     check(c[2][6 + 45] == 0x12 && c[2][6 + 46] == 0x34 && c[2][6 + 47] == 0x56, "RGB channels and Esc index");

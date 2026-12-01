@@ -22,13 +22,13 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("F75 Studio")]
 [assembly: AssemblyProduct("F75 Studio")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyInformationalVersion("1.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyInformationalVersion("1.0 Final")]
 
 namespace F75Studio {
-public class Studio : Window {
- const string Bg="#0D1118",Panel="#171E29",Muted="#9DAABD",Accent="#A8F0C9";
- Profile profile=new Profile(); List<KeySpec> keys; string page="light",language="pt-BR";
+public partial class Studio : Window {
+ const string Bg="#101113",Panel="#1A1C20",Muted="#A3A7AF",Accent="#79B7FF";
+ Profile profile=new Profile(); List<KeySpec> keys; string page="overview",language="pt-BR";
  Grid root; StackPanel nav; StackPanel content; TextBlock status,selection,brushLabel,applyLabel; Canvas keyboard; Dictionary<int,Button> keyButtons=new Dictionary<int,Button>(); Button applyButton;
  HashSet<int> selected=new HashSet<int>(); Dictionary<int,Button> swatchButtons=new Dictionary<int,Button>(); TextBox hex; Slider brightness; ComboBox effect,speed,effectBrightness,direction,palette,latency,sleep;
  DeviceStatusSnapshot deviceSnapshot;
@@ -39,7 +39,7 @@ public class Studio : Window {
  Button retryButton;
  bool refreshing,busy,suppressSave,closeRequested,canClose,exitRequested,awaitingUsb;
  int connectionRevision;
- string lastStatus="",lastSavedSession,macroDraft="[]"; List<MacroEvent> events=new List<MacroEvent>(); ComboBox trigger; TextBox macroText,macroCapture; bool macroRecording=false; Stopwatch macroClock=new Stopwatch(); HashSet<Key> macroHeld=new HashSet<Key>(); Stack<int[]> colorUndo=new Stack<int[]>(); int activeColor=0x89F0CE; TrayIcon tray;
+ string lastStatus="",lastSavedSession,macroDraft="[]"; List<MacroEvent> events=new List<MacroEvent>(); ComboBox trigger; TextBox macroText,macroCapture; bool macroRecording=false; Stopwatch macroClock=new Stopwatch(); HashSet<Key> macroHeld=new HashSet<Key>(); Stack<int[]> colorUndo=new Stack<int[]>(); int activeColor=0x70AFFF; TrayIcon tray;
  // Portable build: a portable.txt next to the exe keeps the profile in a Dados folder beside it instead of %LOCALAPPDATA%.
  static string DataDir=File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"portable.txt"))?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Dados"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"F75Studio");
  static string StatePath=Path.Combine(DataDir,"session.json");
@@ -52,13 +52,13 @@ public class Studio : Window {
  static SolidColorBrush B(string hex){SolidColorBrush b;if(!brushes.TryGetValue(hex,out b)){b=new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));b.Freeze();brushes[hex]=b;}return b;}
  static SolidColorBrush Rgb(byte r,byte g,byte bl){int key=(r<<16)|(g<<8)|bl;SolidColorBrush b;if(!rgbBrushes.TryGetValue(key,out b)){if(rgbBrushes.Count>512)rgbBrushes.Clear();b=new SolidColorBrush(Color.FromRgb(r,g,bl));b.Freeze();rgbBrushes[key]=b;}return b;}
  public Studio(){
-  Title="F75 Studio";Width=1240;Height=870;MinWidth=820;MinHeight=640;WindowStartupLocation=WindowStartupLocation.CenterScreen;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanResize;Background=B(Bg);Foreground=B("#EEF3FB");FontFamily=new FontFamily("Segoe UI");FontSize=14;UseLayoutRounding=true;
+  Title="F75 Studio · 1.0 Final";Width=1260;Height=880;MinWidth=900;MinHeight=660;WindowStartupLocation=WindowStartupLocation.CenterScreen;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanResize;Background=B(Bg);Foreground=B("#EEF3FB");FontFamily=new FontFamily("Segoe UI");FontSize=14;UseLayoutRounding=true;
   Resources=(ResourceDictionary)XamlReader.Parse(ReadResource("Theme.xaml"));
   WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=44,ResizeBorderThickness=new Thickness(6),CornerRadius=new CornerRadius(12),GlassFrameThickness=new Thickness(0),UseAeroCaptionButtons=false});
   Icon=BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("f75.ico"));
   SourceInitialized+=(s,e)=>{try{int rounded=2;DwmSetWindowAttribute(new WindowInteropHelper(this).Handle,33,ref rounded,4);}catch{}var src=HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);if(src!=null)src.AddHook(DeviceHook);if(profile.KeepInTray && !suppressSave)SetupTray();};
   keys=Layout.Keys();
-  foreach(var k in keys)profile.Colors[k.index]=0x89F0CE;
+  foreach(var k in keys)profile.Colors[k.index]=0x70AFFF;
   LoadLocal();
   deviceChangeTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
   deviceChangeTimer.Tick+=async(s,e)=>{deviceChangeTimer.Stop();if(UiVisible)await Refresh();};
@@ -112,7 +112,7 @@ public class Studio : Window {
   if(macroRecording)StopMacroRecording(false);
   root=null;nav=null;content=null;keyboard=null;status=null;selection=null;brushLabel=null;applyLabel=null;applyButton=null;retryButton=null;hex=null;brightness=null;
   connectionText=null;batteryText=null;deviceStatusText=null;macroText=null;macroCapture=null;trigger=null;effect=null;speed=null;effectBrightness=null;direction=null;palette=null;latency=null;sleep=null;
-  keyButtons.Clear();swatchButtons.Clear();
+  keyButtons.Clear();swatchButtons.Clear();summarySleep=null;summaryLighting=null;pendingText=null;batteryMeter=null;
  }
  void ReleaseUi(){
   deviceChangeTimer.Stop();
@@ -188,94 +188,11 @@ public class Studio : Window {
   var closing=Dispatcher.BeginInvoke(new Action(()=>{canClose=true;Close();}));
  }
  TextBlock Text(string text,double size=14,string color=null){return new TextBlock {Text=text,FontSize=size,Foreground=B(color??"#EEF3FB"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)};}
- Button Btn(string label,Action action,bool primary=false){var b=new Button {Content=label,Margin=new Thickness(0,0,8,8),Padding=new Thickness(13,8,13,8)};if(primary){b.Background=B(Accent);b.Foreground=B(Bg);}b.Click+=(s,e)=>{try{action();}catch(Exception ex){ReportError(ex);}};return b;}
- StackPanel Card(string title,string desc=null){var stack=new StackPanel();stack.Children.Add(Text(title,19));if(desc!=null)stack.Children.Add(Text(desc,13,Muted));var border=new Border {Background=B(Panel),BorderBrush=B("#293547"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9),Padding=new Thickness(18,15,18,10),Margin=new Thickness(0,0,0,12),Child=stack};content.Children.Add(border);return stack;}
+ Button Btn(string label,Action action,bool primary=false){var b=new Button {Content=label,Margin=new Thickness(0,0,8,8),Padding=new Thickness(16,11,16,11),FontWeight=FontWeights.SemiBold};if(primary){b.Background=B(Accent);b.Foreground=B(Bg);}b.Click+=(s,e)=>{try{action();}catch(Exception ex){ReportError(ex);}};return b;}
+ StackPanel Card(string title,string desc=null){var stack=new StackPanel();stack.Children.Add(Text(title,18));if(desc!=null)stack.Children.Add(Text(desc,13,Muted));var border=new Border {Background=B(Panel),BorderBrush=B("#303238"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(14),Padding=new Thickness(22,20,22,14),Margin=new Thickness(0,0,0,16),Child=stack};content.Children.Add(border);return stack;}
  void Row(StackPanel parent,params UIElement[] items){var w=new WrapPanel();foreach(var i in items)w.Children.Add(i);parent.Children.Add(w);}
  ComboBox Combo(IEnumerable<string> values,int index=0,int width=190){var c=new ComboBox{Width=width,Margin=new Thickness(0,0,12,12),Padding=new Thickness(10,8,10,8)};foreach(var x in values)c.Items.Add(x);c.SelectedIndex=index;return c;}
  StackPanel Field(string label,UIElement c){var p=new StackPanel {Margin=new Thickness(0,5,8,0)};p.Children.Add(Text(label,12,Muted));p.Children.Add(c);return p;}
- void Build(){
-  ReleaseControls();
-  root=new Grid{Background=B(Bg)};root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(215)});root.ColumnDefinitions.Add(new ColumnDefinition());root.RowDefinitions.Add(new RowDefinition{Height=new GridLength(44)});root.RowDefinitions.Add(new RowDefinition());root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});Content=root;
-  var titlebar=new Grid{Background=B("#141D29")};Grid.SetColumnSpan(titlebar,2);root.Children.Add(titlebar);titlebar.ColumnDefinitions.Add(new ColumnDefinition());titlebar.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-  var titleText=Text("F75 Studio",14,"#EAF0FA");titleText.Margin=new Thickness(18,0,0,0);titleText.VerticalAlignment=VerticalAlignment.Center;titlebar.Children.Add(titleText);
-  var controls=new StackPanel{Orientation=Orientation.Horizontal};Grid.SetColumn(controls,1);titlebar.Children.Add(controls);
-  var minimize=Btn("—",MinimizeWindow);minimize.Width=47;minimize.Margin=new Thickness(0);minimize.Padding=new Thickness(0);minimize.Background=B("#141D29");WindowChrome.SetIsHitTestVisibleInChrome(minimize,true);controls.Children.Add(minimize);
-  var maximize=Btn("□",()=>{WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;});maximize.Width=47;maximize.Margin=new Thickness(0);maximize.Padding=new Thickness(0);maximize.Background=B("#141D29");WindowChrome.SetIsHitTestVisibleInChrome(maximize,true);controls.Children.Add(maximize);
-  var exit=Btn("×",()=>Close());exit.Width=50;exit.Margin=new Thickness(0);exit.Padding=new Thickness(0);exit.Background=B("#41232D");WindowChrome.SetIsHitTestVisibleInChrome(exit,true);controls.Children.Add(exit);
-  var sidebar=new Border{Background=B("#101723"),BorderBrush=B("#283445"),BorderThickness=new Thickness(0,0,1,0),Padding=new Thickness(20,25,14,18)};Grid.SetRow(sidebar,1);Grid.SetRowSpan(sidebar,3);root.Children.Add(sidebar);nav=new StackPanel();sidebar.Child=nav;
-  var model=Text("FREE WOLF F75",16);
-  model.FontWeight=FontWeights.SemiBold;
-  model.Margin=new Thickness(5,0,0,16);
-  nav.Children.Add(model);
-  string[] ids={"light","effects","performance","macros","profiles","device"};string[] labels={T("Cores por tecla","Per-key colors"),T("Efeitos RGB","RGB effects"),T("Desempenho","Performance"),"Macros",T("Perfis","Profiles"),T("Dispositivo","Device")};
-  for(int i=0;i<ids.Length;i++){
-   string id=ids[i];
-   var b=Btn(labels[i],()=>{if(page!=id){page=id;Build();}});
-   b.HorizontalContentAlignment=HorizontalAlignment.Left;
-   b.Margin=new Thickness(0,0,0,3);
-   b.Padding=new Thickness(11,9,8,9);
-   b.BorderBrush=Brushes.Transparent;
-   b.Background=B(page==id?"#22372F":"#101723");
-   if(page==id){
-    b.Foreground=B(Accent);
-    b.FontWeight=FontWeights.SemiBold;
-   }
-   nav.Children.Add(b);
-  }
-  nav.Children.Add(new Border{Height=30});nav.Children.Add(Text(T("IDIOMA","LANGUAGE"),11,Muted));var languages=Combo(new[]{"Português (Brasil)","English"},language=="en"?1:0,164);languages.SelectionChanged+=(s,e)=>{language=languages.SelectedIndex==1?"en":"pt-BR";profile.Language=language;SaveLocal();Build();};nav.Children.Add(languages);
-  nav.Children.Add(new Border{Height=15});
-  connectionText=Text("",12,Accent);
-  batteryText=Text("",12,Muted);
-  nav.Children.Add(connectionText);
-  nav.Children.Add(batteryText);
-  UpdateDeviceLabels();
-  var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};Grid.SetColumn(scroll,1);Grid.SetRow(scroll,1);root.Children.Add(scroll);content=new StackPanel{Margin=new Thickness(22,19,22,8)};scroll.Content=content;
-  var heading=Text(labels[Array.IndexOf(ids,page)],26);
-  heading.FontWeight=FontWeights.SemiBold;
-  heading.Margin=new Thickness(0,0,0,13);
-  content.Children.Add(heading);
-  if(page=="light")Lighting();else if(page=="effects")Effects();else if(page=="performance")Performance();else if(page=="macros")Macros();else if(page=="profiles")Profiles();else Device();
-  var command=new Border{Background=B("#172621"),BorderBrush=B("#355446"),BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(24,10,20,8),Visibility=page=="light"?Visibility.Visible:Visibility.Collapsed};Grid.SetColumn(command,1);Grid.SetRow(command,2);root.Children.Add(command);var commandGrid=new Grid();commandGrid.ColumnDefinitions.Add(new ColumnDefinition());commandGrid.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});command.Child=commandGrid;applyLabel=Text("",13,"#DBF6E7");applyLabel.VerticalAlignment=VerticalAlignment.Center;applyLabel.Margin=new Thickness(0);commandGrid.Children.Add(applyLabel);applyButton=Btn(T("Aplicar cores","Apply colors"),ApplyColors,true);applyButton.Margin=new Thickness(8,0,0,0);Grid.SetColumn(applyButton,1);commandGrid.Children.Add(applyButton);UpdateApply();
-  var footer=new Border{Background=B("#121922"),BorderBrush=B("#293547"),BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(20,8,16,8)};
-  Grid.SetColumn(footer,1);
-  Grid.SetRow(footer,3);
-  root.Children.Add(footer);
-  var footerGrid=new Grid();
-  footerGrid.ColumnDefinitions.Add(new ColumnDefinition());
-  footerGrid.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-  footer.Child=footerGrid;
-  status=Text(lastStatus==""?ConnectionGuidance():lastStatus,13,Muted);
-  status.Margin=new Thickness(0,4,8,4);
-  status.VerticalAlignment=VerticalAlignment.Center;
-  footerGrid.Children.Add(status);
-  retryButton=Btn(T("Enviar pendências","Send pending settings"),()=>ApplySettings(pending));
-  retryButton.Margin=new Thickness(6,0,0,0);
-  Grid.SetColumn(retryButton,1);
-  footerGrid.Children.Add(retryButton);
-  nav.IsEnabled=!busy;
-  content.IsEnabled=!busy;
-  applyButton.IsEnabled=!busy;
-  UpdateApply();
- }
- void Lighting(){
-  var guide=Card(T("Paleta","Palette"));
-  var colors=new[]{0xA8F0C9,0x5BC8FF,0x8878F8,0xFF77AB,0xFF985C,0xFFD46A,0xF8FBFF,0x000000};
-  var swatches=new WrapPanel{Margin=new Thickness(0,2,0,10)};swatchButtons.Clear();
-  foreach(int color in colors){var swatch=new Button{Width=43,Height=43,Background=Rgb((byte)(color>>16),(byte)(color>>8),(byte)color),BorderBrush=B(color==activeColor?"#FFFFFF":"#405064"),BorderThickness=new Thickness(color==activeColor?4:2),Margin=new Thickness(0,0,9,8),ToolTip="#"+color.ToString("X6"),Padding=new Thickness(0)};swatch.Click+=(s,e)=>ChooseColor(color);swatches.Children.Add(swatch);swatchButtons[color]=swatch;}guide.Children.Add(swatches);
-  hex=new TextBox{Text="#"+activeColor.ToString("X6"),Width=126,Margin=new Thickness(0,0,9,8),Padding=new Thickness(12,10,12,10),FontFamily=new FontFamily("Consolas")};hex.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){int color;if(TryColor(out color)){ChooseColor(color);Keyboard.ClearFocus();}e.Handled=true;}};hex.LostKeyboardFocus+=(s,e)=>{int color;if(TryColor(out color))ChooseColor(color);};
-  brushLabel=Text("",13,Accent);brushLabel.VerticalAlignment=VerticalAlignment.Center;Row(guide,hex,Btn(T("Mais cores…","More colors…"),()=>{int picked=ColorPicker.Pick(new WindowInteropHelper(this).Handle,activeColor);if(picked>=0)ChooseColor(picked);}),brushLabel);UpdateBrush();
-  var c=Card(T("Prévia","Preview"),T("Ctrl + clique seleciona várias teclas.","Ctrl + click selects multiple keys."));
-  keyboard=new Canvas{Width=600,Height=267,Background=B("#101722")};keyButtons.Clear();
-  foreach(var k in keys){var button=new Button{Content=k.name,Width=k.rect[2],Height=k.rect[3],FontSize=k.name.Length>5?7:9,Padding=new Thickness(0),Margin=new Thickness(0),Tag=k.index,ToolTip=k.name};Canvas.SetLeft(button,k.rect[0]);Canvas.SetTop(button,k.rect[1]);button.Click+=(s,e)=>{if((Keyboard.Modifiers&ModifierKeys.Control)!=0){if(!selected.Add(k.index))selected.Remove(k.index);Repaint();return;}int color;if(!TryColor(out color))return;RememberColors();profile.Colors[k.index]=color;selected.Clear();Changed();};keyboard.Children.Add(button);keyButtons[k.index]=button;}
-  var bar=new Border{Width=7,Height=125,CornerRadius=new CornerRadius(3),Background=B("#BDC8D2"),ToolTip=T("Indicador lateral: controle independente desconhecido","Side indicator: independent control unknown")};Canvas.SetLeft(bar,531);Canvas.SetTop(bar,70);keyboard.Children.Add(bar);
-  var knob=new Border{Width=39,Height=39,CornerRadius=new CornerRadius(22),Background=B("#343D48"),BorderBrush=B("#526172"),BorderThickness=new Thickness(3)};Canvas.SetLeft(knob,539);Canvas.SetTop(knob,20);keyboard.Children.Add(knob);
-  c.Children.Add(new Viewbox{Stretch=Stretch.Uniform,Child=keyboard,MaxHeight=330,Margin=new Thickness(0,8,0,15)});selection=Text("",12,Muted);c.Children.Add(selection);
-  Row(c,Btn(T("Pintar seleção","Paint selected"),()=>Paint(false),true),Btn(T("Pintar todas","Paint all"),()=>Paint(true)),Btn(T("Desfazer","Undo"),UndoColors),Btn(T("Limpar todas","Clear all"),()=>{RememberColors();foreach(var k in keys)profile.Colors[k.index]=0;selected.Clear();Changed();}));
-  var presets=Card(T("Estilos","Styles"));Row(presets,Btn("Mint",()=>Preset(0)),Btn("Sunset",()=>Preset(1)),Btn("Aurora",()=>Preset(2)),Btn("WASD",()=>Preset(3)));
-  var settings=Card(T("Brilho","Brightness"));
-  brightness=new Slider{Minimum=0,Maximum=100,Value=profile.Brightness,TickFrequency=1,IsSnapToTickEnabled=true,Width=260,Margin=new Thickness(0,6,14,12)};var value=Text(profile.Brightness+"%",16,Accent);brightness.ValueChanged+=(s,e)=>{if(profile.Brightness==(int)brightness.Value)return;profile.Brightness=(int)brightness.Value;value.Text=profile.Brightness+"%";Changed();};Row(settings,brightness,value);
-  Repaint();
- }
  void Effects(){
   var ecard=Card(T("Efeitos do teclado","Keyboard effects"),T("Escolha uma animação do firmware e envie ao F75.","Choose a firmware animation and send it to the F75."));
   string[] pt={"Ondas horizontais","Estrelas","Ondas verticais","Expansão dupla","Ciclo de cores","Caleidoscópio","Estático","Respiração","Cruzamento","Aurora","Respiração por tecla","Panorama","Serpente","Tornado","Três acima / abaixo","Chuva","Catavento","Senoidal","Cavalgada","Entrelaçado","Ritmo de música (experimental)","Ritmo de tela (experimental)"};
@@ -301,6 +218,7 @@ public class Studio : Window {
  }
  void Repaint(){if(keyboard==null)return;foreach(var k in keys){Button b;if(!keyButtons.TryGetValue(k.index,out b))continue;int v=profile.Colors[k.index];byte r=(byte)(((v>>16)&255)*profile.Brightness/100),g=(byte)(((v>>8)&255)*profile.Brightness/100),bl=(byte)((v&255)*profile.Brightness/100);bool unlit=v==0 || profile.Brightness==0;b.Background=unlit?B("#232D3A"):Rgb(r,g,bl);int luminance=(r*299+g*587+bl*114)/1000;b.Foreground=B(unlit || luminance<145?"#F3F7FC":"#10202A");b.BorderBrush=selected.Contains(k.index)?B("#FFFFFF"):B("#465468");b.BorderThickness=new Thickness(selected.Contains(k.index)?3:1);}if(selection!=null)selection.Text=selected.Count>0?selected.Count+T(" tecla(s) marcadas • use Pintar seleção"," key(s) selected • use Paint selected"):T("Clique numa tecla para pintá-la com a cor escolhida.","Click a key to paint it with the chosen color.");UpdateApply();}
  void UpdateApply(){
+  UpdateSummary();
   if(retryButton!=null){
    retryButton.Visibility=pending==KeyboardChanges.None?Visibility.Collapsed:Visibility.Visible;
    retryButton.IsEnabled=!busy;
@@ -309,7 +227,7 @@ public class Studio : Window {
   applyLabel.Text=(pending & KeyboardChanges.Lighting)!=0
    ? T("Iluminação pendente no teclado.","Lighting pending on the keyboard.")
    : profile.LightMode==2?T("RGB das teclas desligado.","Key RGB off.")
-   : profile.LightMode==1?T("Modo de efeito selecionado.","Effect mode selected."):"";
+   : profile.LightMode==1?T("Modo de efeito selecionado.","Effect mode selected."):T("Prévia local · envie suas cores ao teclado.","Local preview · send your colors to the keyboard.");
  }
  void UpdateBrush(){if(brushLabel!=null)brushLabel.Text=T("Pincel ativo: ","Active brush: ")+"#"+activeColor.ToString("X6");foreach(var pair in swatchButtons){bool active=pair.Key==activeColor;pair.Value.BorderBrush=B(active?"#FFFFFF":"#405064");pair.Value.BorderThickness=new Thickness(active?4:2);}}
  void ChooseColor(int color){activeColor=color;if(hex!=null)hex.Text="#"+color.ToString("X6");UpdateBrush();}
@@ -327,34 +245,6 @@ public class Studio : Window {
  void ApplyColors(){
   profile.LightMode=0;
   ApplySettings(KeyboardChanges.Lighting);
- }
- void Performance(){
-  var quick=Card(T("Modo baixa latência","Low latency"),T("Seleciona a resposta mais rápida do firmware e desativa a suspensão.","Selects the fastest firmware response and disables sleep."));
-  Row(quick,Btn(T("Ativar baixa latência","Enable low latency"),()=>{
-   profile.Response=1;
-   profile.Sleep=4;
-   latency.SelectedIndex=0;
-   sleep.SelectedIndex=3;
-   ApplySettings(KeyboardChanges.Performance);
-  },true));
-
-  var c=Card(T("Resposta e suspensão","Response and sleep"),T("Se uma tecla registrar dois toques, experimente um nível de resposta mais alto.","If a key registers twice, try a higher response setting."));
-  latency=Combo(new[]{T("1 · Menor atraso","1 · Lowest delay"),T("2 · Equilibrado","2 · Balanced"),T("3 · Mais filtragem","3 · More filtering")},profile.Response-1,220);
-  sleep=Combo(new[]{T("2 minutos","2 minutes"),T("15 minutos","15 minutes"),T("30 minutos","30 minutes"),T("Não suspender","Never sleep")},profile.Sleep-1,190);
-  var responseField=Field(T("Resposta das teclas","Key response"),latency);
-  var sleepField=Field(T("Tempo de inatividade","Inactivity timeout"),sleep);
-  Row(responseField,Btn(T("Aplicar resposta","Apply response"),()=>{
-   profile.Response=latency.SelectedIndex+1;
-   ApplySettings(KeyboardChanges.Response);
-  }));
-  Row(sleepField,Btn(T("Aplicar suspensão","Apply sleep"),()=>{
-   profile.Sleep=sleep.SelectedIndex+1;
-   ApplySettings(KeyboardChanges.Sleep);
-  }));
-  Row(c,responseField,sleepField);
-
-  var test=Card(T("Teste de digitação","Typing test"),T("Digite algumas palavras para conferir se há caracteres repetidos.","Type a few words to check for repeated characters."));
-  test.Children.Add(new TextBox{Height=90,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(10)});
  }
  void Macros(){
   var c=Card(T("Sequências no teclado · experimental","On-keyboard sequences · experimental"),T("Formato identificado no executável original; execução física ainda não validada. Até 60 eventos, com soltura de todas as teclas. Use uma tecla secundária para experimentar.","Format identified in the original executable; physical execution is not yet validated. Up to 60 events, with all keys released. Use a secondary key to try it."));
@@ -396,6 +286,9 @@ public class Studio : Window {
   UpdateDeviceLabels();
   c.Children.Add(Text(T("Use um cabo USB de dados para enviar ajustes. Consulte a bateria pelo receptor de 2,4 GHz.","Use a USB data cable to send settings. Check battery level over the 2.4 GHz receiver."),13,Muted));
   Row(c,Btn(T("Atualizar conexão e bateria","Refresh connection and battery"),()=>Run(async()=>{await Query();SetStatus(ConnectionGuidance());},false)));
+  var memory=Card(T("Usar sem o aplicativo aberto","Use with the app closed"),T("Envie iluminação, resposta e suspensão ao próprio F75 por USB. Depois, feche o Studio e use o teclado normalmente.","Send lighting, response and sleep to the F75 itself over USB. Then close Studio and use the keyboard normally."));
+  Row(memory,Btn(T("Enviar perfil ao teclado","Send profile to keyboard"),()=>ApplySettings(KeyboardChanges.All),true));
+  memory.Children.Add(Text(T("Envio concluído confirma a transferência USB. Para conferir a memória do teclado, desligue e religue o F75 com o Studio fechado e verifique seus ajustes. Não há comando separado de gravação permanente confirmado.","A completed send confirms USB transfer. To check keyboard memory, power-cycle the F75 with Studio closed and verify your settings. No separate permanent-save command has been confirmed."),12,Muted));
   AppCard();
   var support=Card(T("Diagnóstico","Diagnostics"));
   support.Children.Add(Text(T("O relatório inclui a interface HID e a resposta do teclado.","The report includes the HID interface and keyboard response."),13,Muted));
@@ -474,6 +367,7 @@ public class Studio : Window {
    battery=deviceSnapshot.BatteryPercent.HasValue?T("Bateria informada: ","Reported battery: ")+deviceSnapshot.BatteryPercent.Value+"%":T("Bateria: indisponível","Battery: unavailable");
   }
   if(connectionText!=null)connectionText.Text=transport;if(batteryText!=null){batteryText.Text=battery;batteryText.ToolTip=deviceSnapshot==null?null:deviceSnapshot.Detail;}
+  UpdateSummary();
   if(deviceStatusText!=null){deviceStatusText.Text=transport+"\n"+battery+(deviceSnapshot==null?"":"\n"+T("Atualizado às ","Updated at ")+deviceSnapshot.CheckedAt.ToLocalTime().ToString("HH:mm:ss"));deviceStatusText.ToolTip=deviceSnapshot==null?null:deviceSnapshot.Detail;}
  }
  int statusRevision=-1;
@@ -490,7 +384,7 @@ public class Studio : Window {
    }else if(lastStatus=="" && status!=null)status.Text=ConnectionGuidance();
   }finally{deviceGate.Release();}
  }
- async Task ExportDiagnostics(string filename){await Query();var d=deviceSnapshot;File.WriteAllText(filename,"F75 Studio 1.0\r\nHID: 1A2C:A073 FF02:0002 (USB)\r\nUTC: "+DateTime.UtcNow.ToString("O")+"\r\nTransport: "+d.Transport+"\r\nResponding: "+d.Responding+"\r\nReported battery: "+(d.BatteryPercent.HasValue?d.BatteryPercent.Value+"%":"unavailable")+"\r\nDetail: "+d.Detail+"\r\nRaw: "+(d.Raw==null?"unavailable":BitConverter.ToString(d.Raw))+"\r\n",Encoding.UTF8);}
+ async Task ExportDiagnostics(string filename){await Query();var d=deviceSnapshot;File.WriteAllText(filename,"F75 Studio 1.0 Final\r\nHID: 1A2C:A073 FF02:0002 (USB)\r\nUTC: "+DateTime.UtcNow.ToString("O")+"\r\nTransport: "+d.Transport+"\r\nResponding: "+d.Responding+"\r\nReported battery: "+(d.BatteryPercent.HasValue?d.BatteryPercent.Value+"%":"unavailable")+"\r\nDetail: "+d.Detail+"\r\nRaw: "+(d.Raw==null?"unavailable":BitConverter.ToString(d.Raw))+"\r\n",Encoding.UTF8);}
  string ConnectionGuidance(){
   if(deviceSnapshot==null)return T("Consultando conexão…","Checking connection…");
   if(deviceSnapshot.Transport=="USB"){
@@ -516,7 +410,7 @@ public class Studio : Window {
  async Task Execute(Func<Task> action,bool sent){
   busy=true;
   if(content!=null)content.IsEnabled=false;
-  if(nav!=null)nav.IsEnabled=false;
+  if(nav!=null)((UIElement)nav.Parent).IsEnabled=false;
   if(applyButton!=null)applyButton.IsEnabled=false;
   UpdateApply();
   SetStatus(T("Comunicando com o F75…","Communicating with F75…"));
@@ -536,10 +430,11 @@ public class Studio : Window {
   finally{
    busy=false;
    if(content!=null)content.IsEnabled=true;
-   if(nav!=null)nav.IsEnabled=true;
+   if(nav!=null)((UIElement)nav.Parent).IsEnabled=true;
    if(applyButton!=null)applyButton.IsEnabled=true;
    UpdateApply();
    ScheduleStatusRefresh();
+   if(page=="overview" && root!=null)Build();
   }
  }
  public void Capture(string file){UpdateLayout();var bmp=new RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,PixelFormats.Pbgra32);bmp.Render(root);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(file))enc.Save(f);}
@@ -547,29 +442,44 @@ public class Studio : Window {
   try {
    if(args.Contains("--self-test")){SelfTest.Run();return 0;}
    if(args.Contains("--diagnose")){using(var h=KeyboardDevice.Open()){Console.WriteLine("USB 1A2C:A073 FF02:0002 "+h.InputLength+"/"+h.OutputLength);Console.WriteLine(BitConverter.ToString(h.Status()));}return 0;}
+   if(args.Length==2 && args[0]=="--sleep-minutes"){
+    int minutes;if(!Int32.TryParse(args[1],out minutes) || (minutes!=2 && minutes!=15 && minutes!=30))throw new ArgumentException("Supported sleep timeouts: 2, 15 or 30 minutes.");
+    int tier=minutes==2?1:minutes==15?2:3;
+    bool acquired;using(var guard=new Mutex(true,"Local\\F75Studio.Native",out acquired)){
+     if(!acquired)throw new InvalidOperationException("Close F75 Studio before applying a sleep timeout from the command line.");
+     Profile local=null;KeyboardChanges queued=KeyboardChanges.None;
+     if(File.Exists(StatePath)){local=Json.ParseSession(File.ReadAllText(StatePath),out queued);local.Validate();}
+     using(var h=KeyboardDevice.Open()){h.Status();h.Send(Protocol.Sleep(tier));Console.WriteLine("Sleep command sent over USB: "+minutes+" minutes. Verify idle sleep and retention on the keyboard.");}
+     if(local!=null){local.Sleep=tier;string tmp=StatePath+".tmp";File.WriteAllText(tmp,Json.SerializeSession(local,queued & ~KeyboardChanges.Sleep),Encoding.UTF8);File.Replace(tmp,StatePath,StatePath+".bak");}
+    }
+    return 0;
+   }
    if(args.Contains("--low-latency")){using(var h=KeyboardDevice.Open()){h.Status();h.Send(Protocol.ResponseTime(1));Console.WriteLine("Response tier 1 packet sent; physical latency not measured.");}return 0;}
-   bool created;using(var mutex=new Mutex(true,"Local\\F75Studio.Native",out created)){
+   bool created;using(var mutex=new Mutex(true,(args.Contains("--capture") || args.Contains("--measure") || args.Contains("--preview")?"Local\\F75Studio.Preview":"Local\\F75Studio.Native"),out created)){
     if(!created){MessageBox.Show("F75 Studio já está aberto / already open.");return 0;}
     // Software rendering avoids creating a Direct3D device for this static UI; --gpu restores hardware rendering for A/B tests.
     if(!args.Contains("--gpu"))RenderOptions.ProcessRenderMode=RenderMode.SoftwareOnly;
-    var app=new Application();var window=new Studio();
+    var app=new Application();var window=new Studio();if(args.Contains("--preview"))window.suppressSave=true;
+    if(args.Contains("--capture") || args.Contains("--measure")){window.ShowActivated=false;window.ShowInTaskbar=false;window.WindowStartupLocation=WindowStartupLocation.Manual;window.Left=-20000;window.Top=-20000;}
     // Logoff/shutdown must never be held by background mode or by a keyboard write.
     app.SessionEnding+=(s,e)=>{window.canClose=true;};
     if(args.Length==2 && args[0]=="--capture"){
      window.suppressSave=true;
+     window.profile=new Profile();foreach(var k in window.keys)window.profile.Colors[k.index]=0x70AFFF;
+     window.pending=KeyboardChanges.None;window.lastStatus="";
      bool capturing=false;
      window.ContentRendered+=async(s,e)=>{
       if(capturing)return;capturing=true;
       try{
        while(window.busy)await Task.Delay(50);
        Directory.CreateDirectory(args[1]);
-       foreach(string lang in new[]{"pt-BR","en"})foreach(string pg in new[]{"light","effects","performance","macros","profiles","device"}){
+       foreach(string lang in new[]{"pt-BR","en"})foreach(string pg in new[]{"overview","light","effects","performance","macros","profiles","device"}){
         window.language=lang;window.page=pg;window.Build();window.UpdateLayout();
         await Task.Delay(30);window.Capture(Path.Combine(args[1],pg+"-"+lang+".png"));
        }
        foreach(string pg in new[]{"effects","light","effects","device","effects"}){window.page=pg;window.Build();window.UpdateLayout();}
-       window.Width=820;window.Height=640;window.page="light";window.Build();window.UpdateLayout();await Task.Delay(30);window.Capture(Path.Combine(args[1],"compact.png"));
-       Console.WriteLine("UI rendered: 6 pages x 2 languages + compact. Working set MiB: "+(Process.GetCurrentProcess().WorkingSet64/1048576));
+       window.Width=900;window.Height=660;window.page="light";window.Build();window.UpdateLayout();await Task.Delay(30);window.Capture(Path.Combine(args[1],"compact.png"));
+       Console.WriteLine("UI rendered: 7 pages x 2 languages + compact. Working set MiB: "+(Process.GetCurrentProcess().WorkingSet64/1048576));
       }catch(Exception ex){Console.Error.WriteLine(ex);Environment.ExitCode=1;}finally{window.Close();}
      };
     }
