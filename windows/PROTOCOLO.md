@@ -1,6 +1,6 @@
 ﻿# Evidência e limites — FREE WOLF F75
 
-Versão atual: **F75 Studio 1.0**. A revisão para Windows guarda ajustes pendentes no perfil local, grava apenas os grupos selecionados pelo usuário e consulta o status sob demanda ou por evento de dispositivo. Ela usa os mesmos comandos USB da publicação original.
+Versão atual: **F75 Studio 1.0**, build 1.0.3.0. O aplicativo guarda ajustes pendentes no perfil local, grava apenas os grupos selecionados pelo usuário e consulta o status sob demanda ou por evento de dispositivo. Ela usa os mesmos comandos USB da publicação original.
 
 Investigação inicial: 18/10/2026. Atualização da documentação: 24/10/2026. Análise local do software instalado pelo usuário.
 
@@ -76,3 +76,7 @@ Em 14/11/2026, uma unidade F75 respondeu à consulta USB antes e depois do envio
 - Consulta física USB retornou `AA55CC330E6403…`: bateria informada de 100%. Esse valor não comprova a carga real; o byte 6 não é usado como indicador de transporte.
 - Amostra de repouso de 5 segundos após aquecimento: 31,25 ms de CPU, working set 103 MiB e memória privada 108 MiB. Não é uma comparação direta com a versão anterior nem benchmark prolongado.
 - O receptor 2,4 GHz e Bluetooth não foram validados fisicamente nesta rodada. Nenhuma configuração de teclado foi enviada durante os testes; a consulta `0E` somente solicita status.
+
+## Leitura de bateria pelo cabo — 27/12/2026
+
+Um F75 conectado por USB respondeu `AA55CC330E5503…` à consulta `0E`: 85%. As leituras anteriores pelo cabo tinham sido de 100%, o que deixava em dúvida se o valor era fixo. Ele varia, então o aplicativo mostra a carga também pelo cabo. A precisão do percentual e o estado de carregamento não foram medidos.

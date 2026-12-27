@@ -1,4 +1,4 @@
-// Prints packets and JSON from the Windows C# code (Device.cs, Json.cs, Model.cs, Layout.cs) for comparison with golden_dump.c.
+// Prints packets and JSON from the Windows C# code (Device.cs, Json.cs, Model.cs, Layout.cs) for comparison with golden-1.0.txt.
 using System;
 using System.Collections.Generic;
 using System.Linq;

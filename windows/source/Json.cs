@@ -68,16 +68,35 @@ public static class Json {
  }
  static Dictionary<string,object> Obj(object v){var o=v as Dictionary<string,object>;if(o==null)throw new InvalidDataException("JSON: object expected");return o;}
  public static Profile ParseProfile(string text){return ParseProfile(Obj(Parse(text)));}
- public static Profile ParseSession(string text,out KeyboardChanges pending){
+ public static Profile ParseSession(string text,out KeyboardChanges pending,out SessionState state){
   var o=Obj(Parse(text));
   int value=Int(o,"PendingKeyboardChanges",0);
   if((value & ~(int)KeyboardChanges.All)!=0)throw new InvalidDataException("JSON: PendingKeyboardChanges");
   pending=(KeyboardChanges)value;
+  state=ParseState(o);
   return ParseProfile(o);
  }
- public static string SerializeSession(Profile profile,KeyboardChanges pending){
+ // A damaged convenience value must never stop the colors and settings from loading.
+ static SessionState ParseState(Dictionary<string,object> o){
+  var state=new SessionState();object v;
+  if(o.TryGetValue("PowerRestore",out v) && v is Dictionary<string,object>){
+   try{var r=Obj(v);var restore=new PowerRestore{LightMode=Int(r,"LightMode",-1),Brightness=Int(r,"Brightness",-1),EffectBrightness=Int(r,"EffectBrightness",-1),Sleep=Int(r,"Sleep",-1)};if(restore.IsValid)state.Restore=restore;}catch(InvalidDataException){}
+  }
+  object at;DateTime when;
+  if(o.TryGetValue("Battery",out v) && v is double && (double)v>=0 && (double)v<=100 && o.TryGetValue("BatteryAt",out at) && at is string
+   && DateTime.TryParseExact((string)at,"yyyy-MM-ddTHH:mm:ssZ",CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out when)){
+   state.Battery=(int)(double)v;state.BatteryAt=when;
+  }
+  return state;
+ }
+ public static string SerializeSession(Profile profile,KeyboardChanges pending,SessionState state){
   string data=Serialize(profile);
-  return data.Substring(0,data.Length-1)+",\"PendingKeyboardChanges\":"+(int)pending+"}";
+  var b=new StringBuilder(data,0,data.Length-1,data.Length+200);
+  b.Append(",\"PendingKeyboardChanges\":").Append((int)pending);
+  var r=state.Restore;
+  if(r!=null)b.Append(",\"PowerRestore\":{\"LightMode\":").Append(r.LightMode).Append(",\"Brightness\":").Append(r.Brightness).Append(",\"EffectBrightness\":").Append(r.EffectBrightness).Append(",\"Sleep\":").Append(r.Sleep).Append('}');
+  if(state.Battery.HasValue)b.Append(",\"Battery\":").Append(state.Battery.Value).Append(",\"BatteryAt\":\"").Append(state.BatteryAt.ToString("yyyy-MM-ddTHH:mm:ssZ",CultureInfo.InvariantCulture)).Append('"');
+  return b.Append('}').ToString();
  }
  static Profile ParseProfile(Dictionary<string,object> o){
   var p=new Profile();object v;
