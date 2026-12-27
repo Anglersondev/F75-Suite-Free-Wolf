@@ -240,7 +240,7 @@ public partial class Studio {
    if(editable){keyButtons[k.index]=button;button.Click+=(s,e)=>{if((Keyboard.Modifiers&ModifierKeys.Control)!=0){if(!selected.Add(k.index))selected.Remove(k.index);Repaint();return;}int color;if(!TryColor(out color))return;RememberColors();profile.Colors[k.index]=color;selected.Clear();Changed();};}
   }
   var knob=new Border{Width=39,Height=39,CornerRadius=new CornerRadius(22),Background=B("#2B323C"),BorderBrush=B("#4A5462"),BorderThickness=new Thickness(3)};Canvas.SetLeft(knob,539);Canvas.SetTop(knob,20);canvas.Children.Add(knob);
-  var bar=new Border{Width=5,Height=125,CornerRadius=new CornerRadius(3),Background=B("#3C4552"),ToolTip=T("Barra lateral: o comando dela ainda não é conhecido","Side light: its command is still unknown")};Canvas.SetLeft(bar,531);Canvas.SetTop(bar,70);canvas.Children.Add(bar);
+  var bar=new Border{Width=5,Height=125,CornerRadius=new CornerRadius(3),Background=B("#3C4552"),ToolTip=T("Barra lateral: apaga junto com a luz das teclas","Side light: goes off with the key lights")};Canvas.SetLeft(bar,531);Canvas.SetTop(bar,70);canvas.Children.Add(bar);
   var frame=new Border{Background=B("#0D1015"),BorderBrush=B("#232A34"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(16),Padding=new Thickness(18,14,18,14),Child=canvas};
   return new Viewbox{Stretch=Stretch.Uniform,Child=frame,MaxHeight=editable?330:250,Margin=new Thickness(0,0,0,18)};
  }

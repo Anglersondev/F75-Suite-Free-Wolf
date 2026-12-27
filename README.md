@@ -33,7 +33,7 @@
 
 Your colors are kept when you switch modes. The keyboard handles sleep itself, so F75 Studio can stay closed.
 
-Two minutes is the shortest sleep time in the known protocol. A sleeping keyboard still uses a little power so a keypress can wake it; for zero use, turn it off at its switch. The side light bar may stay on, because its command is still unknown.
+Two minutes is the shortest sleep time in the known protocol. A sleeping keyboard still uses a little power so a keypress can wake it; for zero use, turn it off at its switch. On the keyboard we tested, turning the key lights off also turns the side light bar off. With the key lights on, the bar stays on in its own color, and no way to turn off only the bar is known.
 
 ## Change the RGB colors of each key
 

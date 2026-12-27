@@ -44,11 +44,11 @@ RGB: vetor de 108 posições × três bytes. Ordem R/G/B derivada da cópia do C
 
 Macros: vetor de 162 bytes, começando por camada 1, índice da tecla, execução 1, quantidade de eventos, seguido de pares uso HID/tempo. A função `0x4232F0` codifica o tempo em 5 bits, escala em 2 bits e soltura no bit 7. Escalas identificadas: 10, 50, 100 e 1000 ms. A interface rejeita mais de 60 eventos e sequências que deixam teclas pressionadas. Não houve escrita de macro no hardware durante a verificação.
 
-Não foi encontrado comando separado para a barra lateral. Revisão de 24/10/2026 dos 20 pontos do `DeviceDriver.exe` que montam pacotes `AA 55 CC 33`: o comando `07` usa só os cinco bytes acima, a interface do original não tem nenhum texto ou opção de barra/lateral/logo, e as 27 posições do vetor RGB sem tecla já recebem preto sem apagar a barra. Comandos usados pelo original e não implementados aqui: `10 00`/`10 01` (associado à chave `fn_switch`), `08` (seguido de releitura de todas as configurações), `09` (luz em tempo real, blocos a partir de `F0`), `0A` e `0F`; os três últimos sem função confirmada. Não há implementação de firmware, bootloader, reset global ou sondagem de comandos desconhecidos.
+Não foi encontrado comando separado para a barra lateral. Revisão de 24/10/2026 dos 20 pontos do `DeviceDriver.exe` que montam pacotes `AA 55 CC 33`: o comando `07` usa só os cinco bytes acima, a interface do original não tem nenhum texto ou opção de barra/lateral/logo, e as 27 posições do vetor RGB sem tecla já recebem preto mesmo quando a barra está acesa. Comandos usados pelo original e não implementados aqui: `10 00`/`10 01` (associado à chave `fn_switch`), `08` (seguido de releitura de todas as configurações), `09` (luz em tempo real, blocos a partir de `F0`), `0A` e `0F`; os três últimos sem função confirmada. Não há implementação de firmware, bootloader, reset global ou sondagem de comandos desconhecidos.
 
 O layout XML lista também os modos 22 (`Music rhythm`) e 23 (`Screen light rhythm`), além dos 20 modos nomeados pela interface principal. O F75 Studio expõe esses dois modos como experimentais pelo mesmo comando `07`; a análise estática não confirma que o firmware os execute sem o módulo de áudio/tela do aplicativo original. O modo 21 não está listado.
 
-Um atalho `Fn + Left Shift` para alternar efeito de faixa lateral aparece em documentação de outras variantes F75, mas não foi confirmado para o teclado `1A2C:A073`. A interface o apresenta somente como tentativa manual; nenhum comando USB de barra lateral foi inferido a partir desse atalho.
+Um atalho `Fn + Left Shift` para alternar efeito de faixa lateral aparece em documentação de outras variantes F75, mas não teve efeito na unidade `1A2C:A073` testada em 27/12/2026. Nenhum comando USB de barra lateral foi inferido a partir desse atalho.
 
 ## Validação executada
 
@@ -80,3 +80,7 @@ Em 14/11/2026, uma unidade F75 respondeu à consulta USB antes e depois do envio
 ## Leitura de bateria pelo cabo — 27/12/2026
 
 Um F75 conectado por USB respondeu `AA55CC330E5503…` à consulta `0E`: 85%. As leituras anteriores pelo cabo tinham sido de 100%, o que deixava em dúvida se o valor era fixo. Ele varia, então o aplicativo mostra a carga também pelo cabo. A precisão do percentual e o estado de carregamento não foram medidos.
+
+## Barra lateral — 27/12/2026
+
+Relato do dono de uma unidade `1A2C:A073`: a barra apaga quando toda a luz é desligada pelo programa, fica acesa quando há luz nas teclas e não segue a cor delas. `Fn + Left Shift` não fez nada, e nenhuma forma de apagar só a barra foi encontrada. Isso corrige a observação de 24/10/2026 de que ela continuava acesa com as teclas apagadas. O relato não identifica a versão do programa usada, e o motivo (firmware ou circuito) não foi determinado.

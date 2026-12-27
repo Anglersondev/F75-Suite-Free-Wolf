@@ -29,7 +29,7 @@ Windows only. The macOS app was removed from the project.
 ## Limits
 
 - 2 minutes is the shortest sleep time in the known protocol. A sleeping keyboard still uses a little power; only its switch cuts it.
-- Settings are sent over USB only. No separate permanent-save command and no side light command are known.
+- Settings are sent over USB only. No separate permanent-save command and no side light command are known. On the tested keyboard the side light bar goes off with the key lights, but cannot be turned off on its own.
 
 ---
 

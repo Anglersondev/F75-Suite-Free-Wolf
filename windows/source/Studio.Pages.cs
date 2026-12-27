@@ -64,7 +64,7 @@ public partial class Studio {
    PlanTile(PowerPlan.Balanced,"\uE706",T("Equilíbrio","Balanced"),T("Luz reduzida. Dorme em 2 minutos.","Dimmed light. Sleeps in 2 minutes.")),
    PlanTile(PowerPlan.Custom,"\uE771",T("Meu ajuste","My settings"),OwnSettings())));
   var idle=Card(IdleHeadline(),IdleDetail());idle.Children.Add(IdleChecks());
-  idle.Children.Add(Text(T("Dormindo, ele ainda usa um pouco de energia para acordar com um toque. Para gasto zero, desligue o teclado na chave. A barra lateral pode continuar acesa: o comando dela ainda não é conhecido.","While asleep it still uses a little power so a keypress can wake it. For zero use, turn the keyboard off at its switch. The side light may stay on: its command is still unknown."),12.5,Muted));
+  idle.Children.Add(Text(T("Dormindo, ele ainda usa um pouco de energia para acordar com um toque. Para gasto zero, desligue o teclado na chave. No teclado testado, a barra lateral apaga junto com a luz das teclas.","While asleep it still uses a little power so a keypress can wake it. For zero use, turn the keyboard off at its switch. On the tested keyboard, the side light goes off with the key lights."),12.5,Muted));
   var c=Card(T("Dormir depois de","Sleep after"),T("Tempo sem tocar no teclado. 2 minutos é o menor que ele aceita.","Time without touching the keyboard. 2 minutes is the shortest it accepts."));
   c.Children.Add(Segments(T("Dormir depois de","Sleep after"),Enumerable.Range(1,4).Select(SleepLabel).ToArray(),profile.Sleep-1,i=>{profile.Sleep=i+1;ApplySettings(KeyboardChanges.Sleep);}));
   var response=Card(T("Resposta das teclas","Key response"),T("Se aparecerem letras repetidas, use mais filtragem.","If letters repeat, use more filtering."));
@@ -106,7 +106,7 @@ public partial class Studio {
    ApplySettings(KeyboardChanges.Lighting);
   },true),Link(T("Desligar luz das teclas","Turn key lights off"),()=>ToggleRgb(true)),Link(T("Ligar luz das teclas","Turn key lights on"),()=>ToggleRgb(false)));
   var side=Card(T("Barra de luz lateral","Side light bar"));
-  side.Children.Add(Text(T("O Studio ainda não controla essa barra: não foi encontrado um comando para ela. Em outras versões do F75, Fn + Shift esquerdo muda o efeito da barra. Se não funcionar no seu, não use combinações de reset.","Studio does not control this bar yet: no command was found for it. On other F75 versions, Fn + Left Shift changes the bar effect. If it does nothing on yours, do not try reset combinations."),13,Muted));
+  side.Children.Add(Text(T("No teclado testado, essa barra apaga quando você desliga a luz das teclas. Com as teclas acesas, ela fica acesa na cor dela. Não é conhecida uma forma de apagar só a barra.","On the tested keyboard, this bar goes off when you turn the key lights off. With the key lights on, it stays on in its own color. No way to turn off only the bar is known."),13,Muted));
  }
 
  // ---- Macros

@@ -8,7 +8,7 @@ Para economizar bateria, abra **Bateria e resposta** e escolha um modo:
 
 O teclado só recebe ajustes pelo cabo USB. Se você aplicar sem o cabo, o ajuste fica guardado e é enviado sozinho quando o cabo for conectado com o Studio aberto. Depois do envio, o Studio pode ficar fechado.
 
-Dois minutos é o menor tempo que o protocolo conhecido aceita. Dormindo, o teclado ainda usa um pouco de energia para acordar com um toque; para gasto zero, desligue na chave. A barra lateral pode continuar acesa, porque o comando dela ainda não é conhecido.
+Dois minutos é o menor tempo que o protocolo conhecido aceita. Dormindo, o teclado ainda usa um pouco de energia para acordar com um toque; para gasto zero, desligue na chave. No teclado testado, desligar a luz das teclas também apaga a barra lateral.
 
 A carga mostrada é a que o teclado informa, pelo cabo ou pelo receptor de 2,4 GHz.
 
@@ -38,7 +38,7 @@ O aplicativo se comunica por USB com o F75 identificado como `VID 1A2C`, `PID A0
 
 O painel de conexão e bateria permanece visível durante a navegação. A consulta ocorre ao abrir, ao restaurar a janela, quando o teclado ou o receptor é conectado com a janela visível, ou pelo botão **Atualizar leitura**. O valor é o relatado pelo teclado. Se não houver leitura válida, o programa informa que a bateria está indisponível.
 
-**Barra branca lateral:** a barra da foto é separada das luzes das teclas. A análise do driver original ainda não identificou um comando independente para apagá-la. O aplicativo não mostra um botão que promete controlar essa barra, porque enviar comandos USB desconhecidos poderia alterar o teclado de forma imprevisível.
+**Barra branca lateral:** no teclado testado, ela apaga junto quando a luz das teclas é desligada. Com as teclas acesas, ela fica acesa e não segue a cor delas. A análise do driver original não identificou um comando para apagar só a barra, e **Fn + Shift esquerdo**, usado em outras versões do F75, não fez nada. O aplicativo não mostra um botão que promete controlar essa barra, porque enviar comandos USB desconhecidos poderia alterar o teclado de forma imprevisível.
 
 ## Validação no teclado
 
@@ -74,6 +74,6 @@ O código fica em `source`. Execute `source\build.ps1` no PowerShell para gerar 
 
 Run the portable app or install F75 Studio on 64-bit Windows with .NET Framework 4.8. Choose a color, click keys in the diagram and select **Apply colors**. Use a USB data cable to send settings. With USB unavailable, the app keeps what you applied and sends it when the cable is connected. In **Device**, choose whether closing sends pending settings and quits or minimizes to the system tray.
 
-Per-key RGB has been confirmed on this keyboard. Effect, performance, sleep and macro behavior still needs physical validation; macros are experimental. There is no verified independent command for the white side bar. Bluetooth and 2.4 GHz configuration writes are disabled. The receiver status query is experimental and read-only. Connection and reported battery refresh on open, restore, a device event or manual request. Keyboard retention after power-off needs hardware verification.
+Per-key RGB has been confirmed on this keyboard. Effect, performance, sleep and macro behavior still needs physical validation; macros are experimental. On the tested keyboard the white side bar goes off with the key lights; there is no known way to turn off only the bar. Bluetooth and 2.4 GHz configuration writes are disabled. The receiver status query is experimental and read-only. Connection and reported battery refresh on open, restore, a device event or manual request. Keyboard retention after power-off needs hardware verification.
 
 
