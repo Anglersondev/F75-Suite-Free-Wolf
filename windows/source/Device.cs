@@ -85,61 +85,63 @@ public sealed class KeyboardDevice : IDisposable {
             if(cached!=null){present=true;return cached;}
             cachedPath=null;
         }
-        Guid guid; HidD_GetHidGuid(out guid);
-        IntPtr set=SetupDiGetClassDevs(ref guid,IntPtr.Zero,IntPtr.Zero,0x12);
-        if(set==new IntPtr(-1)) throw new Win32Exception();
-        try {
-            for(uint i=0;;i++) {
-                var d=new InterfaceData(); d.Size=Marshal.SizeOf(d);
-                if(!SetupDiEnumDeviceInterfaces(set,IntPtr.Zero,ref guid,i,ref d)) break;
-                uint size; SetupDiGetDeviceInterfaceDetail(set,ref d,IntPtr.Zero,0,out size,IntPtr.Zero);
-                if(size<8)continue;
-                IntPtr detail=Marshal.AllocHGlobal((int)size);
-                try {
-                    Marshal.WriteInt32(detail,IntPtr.Size==8?8:6);
-                    if(!SetupDiGetDeviceInterfaceDetail(set,ref d,detail,size,out size,IntPtr.Zero)) continue;
-                    string path=Marshal.PtrToStringUni(IntPtr.Add(detail,4));
-                    // This release is qualified only for the wired F75, never the shared 8FFF receiver ID.
-                    if(path==null || path.IndexOf(receiver?"vid_1a2c&pid_8fff":"vid_1a2c&pid_a073&mi_00",StringComparison.OrdinalIgnoreCase)<0) continue;
-                    present=true;
-                    var device=TryOpen(path,receiver);
-                    if(device!=null){if(!receiver)cachedPath=path;return device;}
-                } finally {Marshal.FreeHGlobal(detail);}
-            }
-        } finally {SetupDiDestroyDeviceInfoList(set);}
+        foreach(string path in InterfacePaths()) {
+            // This release is qualified only for the wired F75, never the shared 8FFF receiver ID.
+            if(!Has(path,receiver?"vid_1a2c&pid_8fff":"vid_1a2c&pid_a073&mi_00"))continue;
+            present=true;
+            var device=TryOpen(path,receiver);
+            if(device!=null){if(!receiver)cachedPath=path;return device;}
+        }
         throw new KeyboardUnavailableException(present);
     }
-    static bool HasBrandedBluetooth() {
+    static bool Has(string path,string part){return path.IndexOf(part,StringComparison.OrdinalIgnoreCase)>=0;}
+    static List<string> InterfacePaths() {
+        var paths=new List<string>();
         Guid guid;HidD_GetHidGuid(out guid);
         IntPtr set=SetupDiGetClassDevs(ref guid,IntPtr.Zero,IntPtr.Zero,0x12);
-        if(set==new IntPtr(-1))return false;
+        if(set==new IntPtr(-1))throw new Win32Exception();
         try {
             for(uint i=0;;i++) {
-                var data=new InterfaceData();data.Size=Marshal.SizeOf(data);
-                if(!SetupDiEnumDeviceInterfaces(set,IntPtr.Zero,ref guid,i,ref data))break;
-                uint size;SetupDiGetDeviceInterfaceDetail(set,ref data,IntPtr.Zero,0,out size,IntPtr.Zero);
+                var d=new InterfaceData();d.Size=Marshal.SizeOf(d);
+                if(!SetupDiEnumDeviceInterfaces(set,IntPtr.Zero,ref guid,i,ref d))break;
+                uint size;SetupDiGetDeviceInterfaceDetail(set,ref d,IntPtr.Zero,0,out size,IntPtr.Zero);
                 if(size<8)continue;
                 IntPtr detail=Marshal.AllocHGlobal((int)size);
                 try {
                     Marshal.WriteInt32(detail,IntPtr.Size==8?8:6);
-                    if(!SetupDiGetDeviceInterfaceDetail(set,ref data,detail,size,out size,IntPtr.Zero))continue;
+                    if(!SetupDiGetDeviceInterfaceDetail(set,ref d,detail,size,out size,IntPtr.Zero))continue;
                     string path=Marshal.PtrToStringUni(IntPtr.Add(detail,4));
-                    // Do not infer Bluetooth from a generic F75 name on a USB HID.
-                    if(path==null || (path.IndexOf("bth",StringComparison.OrdinalIgnoreCase)<0 && path.IndexOf("bluetooth",StringComparison.OrdinalIgnoreCase)<0))continue;
-                    using(var h=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero)) {
-                        if(h.IsInvalid)continue;
-                        IntPtr name=Marshal.AllocHGlobal(512);
-                        try {
-                            if(!HidD_GetProductString(h,name,512))continue;
-                            string product=Marshal.PtrToStringUni(name);
-                            if(product==null)continue;
-                            product=product.Trim().Replace(" ","").Replace("-","").Replace("_","");
-                            if(string.Equals(product,"FREEWOLFF75",StringComparison.OrdinalIgnoreCase) || string.Equals(product,"F75",StringComparison.OrdinalIgnoreCase))return true;
-                        } finally {Marshal.FreeHGlobal(name);}
-                    }
+                    if(path!=null)paths.Add(path);
                 } finally {Marshal.FreeHGlobal(detail);}
             }
         } finally {SetupDiDestroyDeviceInfoList(set);}
+        return paths;
+    }
+    // HID over Bluetooth has no "bluetooth" in its path: it carries the HID service UUID, 1124 (classic) or 1812 (LE).
+    public static bool IsBluetoothPath(string path){return Has(path,"{00001124-0000-1000-8000-00805f9b34fb}") || Has(path,"{00001812-0000-1000-8000-00805f9b34fb}") || Has(path,"bthenum") || Has(path,"bthle");}
+    // Identifies what is plugged in without sending anything, so an unrelated USB event never makes the app talk to the
+    // keyboard over 2.4 GHz.
+    public static string ConnectedSignature() {
+        var found=InterfacePaths().FindAll(p=>Has(p,"vid_1a2c&") || IsBluetoothPath(p));
+        found.Sort(StringComparer.OrdinalIgnoreCase);
+        return string.Join("|",found.ToArray());
+    }
+    static bool HasBrandedBluetooth() {
+        foreach(string path in InterfacePaths()) {
+            // Do not infer Bluetooth from a generic F75 name on a USB HID.
+            if(!IsBluetoothPath(path))continue;
+            using(var h=CreateFile(path,0,3,IntPtr.Zero,3,0,IntPtr.Zero)) {
+                if(h.IsInvalid)continue;
+                IntPtr name=Marshal.AllocHGlobal(512);
+                try {
+                    if(!HidD_GetProductString(h,name,512))continue;
+                    string product=Marshal.PtrToStringUni(name);
+                    if(product==null)continue;
+                    product=product.Trim().Replace(" ","").Replace("-","").Replace("_","");
+                    if(string.Equals(product,"FREEWOLFF75",StringComparison.OrdinalIgnoreCase) || string.Equals(product,"F75",StringComparison.OrdinalIgnoreCase))return true;
+                } finally {Marshal.FreeHGlobal(name);}
+            }
+        }
         return false;
     }
     int Transfer(byte[] bytes,bool write,int timeout) {
@@ -212,7 +214,9 @@ public sealed class KeyboardDevice : IDisposable {
             if(present)return new DeviceStatusSnapshot {Transport=receiver?"Receiver":"USB",Responding=false,CheckedAt=DateTime.Now,
                 Detail="Dispositivo detectado, mas interface ocupada ou indisponível / Device detected; interface busy or unavailable"};
         }
-        if(HasBrandedBluetooth())return new DeviceStatusSnapshot {Transport="Bluetooth",Responding=false,CheckedAt=DateTime.Now,
+        bool bluetooth=false;
+        try {bluetooth=HasBrandedBluetooth();} catch(Win32Exception) {}
+        if(bluetooth)return new DeviceStatusSnapshot {Transport="Bluetooth",Responding=false,CheckedAt=DateTime.Now,
             Detail="HID Bluetooth F75 detectado; status e bateria indisponíveis / F75 Bluetooth HID detected; status and battery unavailable"};
         return new DeviceStatusSnapshot {Transport="Disconnected",Responding=false,CheckedAt=DateTime.Now,
             Detail="F75 USB/receptor não detectado ou ocupado; Bluetooth não identificado / F75 USB/receiver unavailable or busy; Bluetooth not identified"};

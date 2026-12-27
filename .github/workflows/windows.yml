@@ -1,0 +1,52 @@
+# Builds F75 Studio with the same compiler that ships with Windows, checks it offline and packages it.
+# The packages of every run can be downloaded from the run's page in the Actions tab.
+name: Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        shell: powershell
+        run: .\windows\source\build.ps1
+      - name: Protocol, profile and battery tests
+        shell: powershell
+        run: |
+          & '.\windows\F75 Diagnostics.exe' --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Self-test failed' }
+          .\windows\tests\golden.ps1
+      - name: Draw every page
+        shell: powershell
+        run: |
+          & '.\windows\F75 Diagnostics.exe' --capture "$PWD\screenshots"
+          if ($LASTEXITCODE -ne 0) { throw 'A page failed to draw' }
+          if ((Get-ChildItem screenshots\*.png).Count -ne 19) { throw 'Missing captures' }
+      - name: Package
+        shell: powershell
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q windows\source\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer failed' }
+          New-Item -ItemType Directory portable | Out-Null
+          Copy-Item 'windows\F75 Studio.exe','windows\F75 Studio.exe.config','windows\F75 Diagnostics.exe','windows\F75 Diagnostics.exe.config','windows\LEIA-ME.md','windows\PROTOCOLO.md','LICENSE' portable
+          Set-Content portable\portable.txt 'O perfil fica na pasta Dados, ao lado do programa.'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: F75-Studio-Setup
+          path: F75-Studio-Setup-*.exe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: F75-Studio-Portable
+          path: portable
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Screenshots
+          path: screenshots

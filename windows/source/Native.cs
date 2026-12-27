@@ -28,7 +28,7 @@ public sealed class TrayIcon : IDisposable {
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window,int message,IntPtr w,IntPtr l);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int RegisterWindowMessage(string name);
     [StructLayout(LayoutKind.Sequential)] struct Point { public int X,Y; }
-    const int CallbackMessage=0x8000+75, NimAdd=0, NimDelete=2, NifMessage=1, NifIcon=2, NifTip=4;
+    const int CallbackMessage=0x8000+75, NimAdd=0, NimModify=1, NimDelete=2, NifMessage=1, NifIcon=2, NifTip=4, NifInfo=16;
     static readonly int TaskbarCreated=RegisterWindowMessage("TaskbarCreated");
     readonly HwndSource source; readonly IntPtr icon; bool added;
     public event Action DoubleClick;
@@ -46,6 +46,8 @@ public sealed class TrayIcon : IDisposable {
     public bool IsAvailable {get{return added;}}
     NotifyIconData Data(){return new NotifyIconData {Size=Marshal.SizeOf(typeof(NotifyIconData)),Window=source.Handle,Id=1,Flags=NifMessage|NifIcon|NifTip,CallbackMessage=CallbackMessage,Icon=icon,Tip=Tip};}
     void Add(){var d=Data();added=Shell_NotifyIcon(NimAdd,ref d);}
+    // With the window hidden there is no status bar, so results of the icon menu are shown by Windows.
+    public void Notify(string title,string text){if(!added)return;var d=Data();d.Flags|=NifInfo;d.InfoTitle=title;d.Info=text;d.InfoFlags=1;Shell_NotifyIcon(NimModify,ref d);}
     IntPtr Hook(IntPtr hwnd,int msg,IntPtr w,IntPtr l,ref bool handled) {
         if(msg==TaskbarCreated && TaskbarCreated!=0){Add();return IntPtr.Zero;}
         if(msg!=CallbackMessage)return IntPtr.Zero;
@@ -71,6 +73,29 @@ public sealed class TrayIcon : IDisposable {
         if(added){var d=Data();Shell_NotifyIcon(NimDelete,ref d);added=false;}
         if(!source.IsDisposed)source.RemoveHook(Hook);
         if(icon!=IntPtr.Zero)DestroyIcon(icon);
+    }
+}
+// Opening the app again shows the window that is already running, including one hidden in the tray.
+public static class RunningInstance {
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int RegisterWindowMessage(string name);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window,int message,IntPtr w,IntPtr l);
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int process);
+    public static readonly int ShowMessage=RegisterWindowMessage("F75Studio.ShowWindow");
+    public static bool Show(){if(ShowMessage==0)return false;AllowSetForegroundWindow(-1);return PostMessage(new IntPtr(0xffff),ShowMessage,IntPtr.Zero,IntPtr.Zero);}
+}
+public static class WorkArea {
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left,Top,Right,Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Size; public Rect Monitor,Work; public int Flags; }
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window,int flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor,ref MonitorInfo info);
+    // WM_GETMINMAXINFO: a borderless window otherwise maximizes past the screen edges and over the taskbar.
+    public static void Maximize(IntPtr window,IntPtr minMaxInfo) {
+        var info=new MonitorInfo {Size=Marshal.SizeOf(typeof(MonitorInfo))};
+        if(!GetMonitorInfo(MonitorFromWindow(window,2),ref info))return;
+        Marshal.WriteInt32(minMaxInfo,8,info.Work.Right-info.Work.Left);
+        Marshal.WriteInt32(minMaxInfo,12,info.Work.Bottom-info.Work.Top);
+        Marshal.WriteInt32(minMaxInfo,16,info.Work.Left-info.Monitor.Left);
+        Marshal.WriteInt32(minMaxInfo,20,info.Work.Top-info.Monitor.Top);
     }
 }
 public static class ColorPicker {
